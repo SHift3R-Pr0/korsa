@@ -1,0 +1,6 @@
+{
+  "name": "Korsa",
+  "description": "Le Shopify des chauffeurs VTC : créez votre boutique de réservation privée iOS et Glassmorphism sans commission.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

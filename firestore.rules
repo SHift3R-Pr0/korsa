@@ -1,0 +1,852 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isNumberInRange(val, min, max) {
+      return (val is int || val is float) && val >= min && val <= max;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidBoundedStringList(arr, maxItems, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidTipPresets(arr) {
+      return arr is list
+        && arr.size() <= 3
+        && (arr.size() == 0 || isNumberInRange(arr[0], 0, 200));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStore(data) {
+      return data.keys().hasAll([
+          'ownerId', 'slug', 'brandName', 'tagline', 'city', 'driverDisplayName',
+          'accentColor', 'glassTheme', 'baseFare', 'pricePerKm', 'pricePerMin',
+          'minFare', 'airportFixedOrly', 'airportFixedCdg', 'isOnline',
+          'isPublished', 'heroImageKey', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'slug', 'brandName', 'companyName', 'brandEmblem',
+          'brandLogoDataUrl', 'announcementBanner', 'heroTitle', 'tagline',
+          'pauseMessage', 'city', 'driverDisplayName', 'phone', 'whatsapp',
+          'contactEmail', 'languages', 'operatingMode', 'appLocale',
+          'visualStyle', 'appearanceMode', 'backdropPreset', 'landingLayout',
+          'coverMode', 'customCoverDataUrl', 'carouselSlides', 'highlights',
+          'accentColor', 'glassTheme', 'baseFare', 'pricePerKm', 'pricePerMin',
+          'minFare', 'airportFixedOrly', 'airportFixedCdg', 'hourlyRateEur',
+          'minHourlyHours', 'nightSurchargePct', 'weekendSurchargePct', 'vatRatePct',
+          'freeWaitMinutes', 'airportWaitMinutes', 'cancellationPolicy',
+          'serviceVtcPassengers', 'serviceCourierExpress', 'serviceCourierCollect',
+          'allowImmediate', 'allowScheduled', 'allowHourly', 'allowClientCancel',
+          'showDriverCallOnTracking', 'requirePassengerPhone', 'enablePassengerNotes',
+          'allowClientTips', 'tipPresets', 'showReviewsBanner', 'showAppCarousel',
+          'showAirportDeals', 'showFleetRanges', 'showContactButtons', 'showDriverCard',
+          'paymentMethods', 'saasPlan', 'customDomain',
+          'isOnline', 'isPublished', 'heroImageKey', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.slug, 3, 48)
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && isValidString(data.brandName, 2, 60)
+        && (!('companyName' in data) || isValidString(data.companyName, 0, 80))
+        && (!('brandEmblem' in data) || data.brandEmblem in ['monogram', 'berline', 'crown', 'shield', 'compass', 'diamond'])
+        && (!('brandLogoDataUrl' in data) || isValidString(data.brandLogoDataUrl, 0, 70000))
+        && (!('announcementBanner' in data) || isValidString(data.announcementBanner, 0, 120))
+        && (!('heroTitle' in data) || isValidString(data.heroTitle, 0, 80))
+        && isValidString(data.tagline, 0, 120)
+        && (!('pauseMessage' in data) || isValidString(data.pauseMessage, 0, 140))
+        && isValidString(data.city, 2, 60)
+        && isValidString(data.driverDisplayName, 2, 60)
+        && (!('phone' in data) || isValidString(data.phone, 0, 32))
+        && (!('whatsapp' in data) || isValidString(data.whatsapp, 0, 32))
+        && (!('contactEmail' in data) || isValidString(data.contactEmail, 0, 120))
+        && (!('languages' in data) || isValidString(data.languages, 0, 80))
+        && (!('operatingMode' in data) || data.operatingMode in ['solo', 'fleet'])
+        && (!('appLocale' in data) || data.appLocale in ['fr', 'en', 'ar'])
+        && (!('visualStyle' in data) || data.visualStyle in ['ios', 'glass', 'neumorph'])
+        && (!('appearanceMode' in data) || data.appearanceMode in ['dark', 'light'])
+        && (!('backdropPreset' in data) || data.backdropPreset in ['paris_nuit', 'salon_berline', 'terminal_vip', 'cote_azur', 'none'])
+        && (!('landingLayout' in data) || data.landingLayout in ['app_store', 'chauffeur_showcase'])
+        && (!('coverMode' in data) || data.coverMode in ['none', 'fleet', 'custom'])
+        && (!('customCoverDataUrl' in data) || isValidString(data.customCoverDataUrl, 0, 70000))
+        && (!('carouselSlides' in data) || isValidBoundedStringList(data.carouselSlides, 6, 70000))
+        && (!('highlights' in data) || isValidBoundedStringList(data.highlights, 4, 120))
+        && data.accentColor is string && data.accentColor.matches('^#[0-9a-fA-F]{6}$')
+        && data.glassTheme in ['obsidian', 'frost', 'emerald']
+        && isNumberInRange(data.baseFare, 0, 500)
+        && isNumberInRange(data.pricePerKm, 0.5, 50)
+        && isNumberInRange(data.pricePerMin, 0, 20)
+        && isNumberInRange(data.minFare, 0, 500)
+        && isNumberInRange(data.airportFixedOrly, 0, 500)
+        && isNumberInRange(data.airportFixedCdg, 0, 500)
+        && (!('hourlyRateEur' in data) || isNumberInRange(data.hourlyRateEur, 10, 500))
+        && (!('minHourlyHours' in data) || isNumberInRange(data.minHourlyHours, 1, 12))
+        && (!('nightSurchargePct' in data) || isNumberInRange(data.nightSurchargePct, 0, 100))
+        && (!('weekendSurchargePct' in data) || isNumberInRange(data.weekendSurchargePct, 0, 100))
+        && (!('vatRatePct' in data) || isNumberInRange(data.vatRatePct, 0, 30))
+        && (!('freeWaitMinutes' in data) || isNumberInRange(data.freeWaitMinutes, 0, 120))
+        && (!('airportWaitMinutes' in data) || isNumberInRange(data.airportWaitMinutes, 0, 180))
+        && (!('cancellationPolicy' in data) || isValidString(data.cancellationPolicy, 0, 160))
+        && (!('serviceVtcPassengers' in data) || data.serviceVtcPassengers is bool)
+        && (!('serviceCourierExpress' in data) || data.serviceCourierExpress is bool)
+        && (!('serviceCourierCollect' in data) || data.serviceCourierCollect is bool)
+        && (!('allowImmediate' in data) || data.allowImmediate is bool)
+        && (!('allowScheduled' in data) || data.allowScheduled is bool)
+        && (!('allowHourly' in data) || data.allowHourly is bool)
+        && (!('allowClientCancel' in data) || data.allowClientCancel is bool)
+        && (!('showDriverCallOnTracking' in data) || data.showDriverCallOnTracking is bool)
+        && (!('requirePassengerPhone' in data) || data.requirePassengerPhone is bool)
+        && (!('enablePassengerNotes' in data) || data.enablePassengerNotes is bool)
+        && (!('allowClientTips' in data) || data.allowClientTips is bool)
+        && (!('tipPresets' in data) || isValidTipPresets(data.tipPresets))
+        && (!('showReviewsBanner' in data) || data.showReviewsBanner is bool)
+        && (!('showAppCarousel' in data) || data.showAppCarousel is bool)
+        && (!('showAirportDeals' in data) || data.showAirportDeals is bool)
+        && (!('showFleetRanges' in data) || data.showFleetRanges is bool)
+        && (!('showContactButtons' in data) || data.showContactButtons is bool)
+        && (!('showDriverCard' in data) || data.showDriverCard is bool)
+        && (!('paymentMethods' in data) || isValidBoundedStringList(data.paymentMethods, 6, 40))
+        && (!('saasPlan' in data) || data.saasPlan in ['starter', 'pro', 'fleet'])
+        && (!('customDomain' in data) || isValidString(data.customDomain, 0, 80))
+        && data.isOnline is bool
+        && data.isPublished is bool
+        && isValidString(data.heroImageKey, 1, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVehicle(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'name', 'category', 'seats', 'luggage',
+          'multiplier', 'etaMinutes', 'platePreview', 'imageKey', 'features',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'name', 'category', 'description', 'seats', 'luggage',
+          'multiplier', 'hourlyRateEur', 'etaMinutes', 'platePreview', 'imageKey',
+          'features', 'isFeatured', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 2, 60)
+        && data.category in ['Berline', 'Van VIP', 'Green EV', 'Première']
+        && (!('description' in data) || isValidString(data.description, 0, 140))
+        && isNumberInRange(data.seats, 1, 9)
+        && isNumberInRange(data.luggage, 0, 12)
+        && isNumberInRange(data.multiplier, 0.8, 5.0)
+        && (!('hourlyRateEur' in data) || isNumberInRange(data.hourlyRateEur, 0, 1000))
+        && isNumberInRange(data.etaMinutes, 1, 60)
+        && isValidString(data.platePreview, 1, 20)
+        && isValidString(data.imageKey, 1, 120)
+        && isValidBoundedStringList(data.features, 6, 40)
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOffer(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'title', 'routeLabel', 'subtitle', 'priceEur',
+          'badgeText', 'vehicleId', 'bookingType', 'durationHours', 'imageKey',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'title', 'routeLabel', 'subtitle', 'priceEur',
+          'badgeText', 'vehicleId', 'bookingType', 'durationHours', 'imageKey',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 2, 60)
+        && isValidString(data.routeLabel, 2, 60)
+        && isValidString(data.subtitle, 0, 120)
+        && isNumberInRange(data.priceEur, 1, 5000)
+        && isValidString(data.badgeText, 0, 24)
+        && isValidId(data.vehicleId)
+        && data.bookingType in ['airport', 'fixed_route', 'hourly']
+        && isNumberInRange(data.durationHours, 0, 24)
+        && isValidString(data.imageKey, 1, 120)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAddon(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'name', 'description', 'priceEur',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'name', 'description', 'priceEur',
+          'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 2, 50)
+        && isValidString(data.description, 0, 100)
+        && isNumberInRange(data.priceEur, 0, 500)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPromo(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'code', 'discountType', 'discountValue',
+          'minFareEur', 'usageCount', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'code', 'discountType', 'discountValue',
+          'minFareEur', 'usageCount', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.code, 2, 24)
+        && data.code.matches('^[A-Z0-9\\-]+$')
+        && data.discountType in ['percent', 'fixed']
+        && isNumberInRange(data.discountValue, 1, 500)
+        && isNumberInRange(data.minFareEur, 0, 1000)
+        && isNumberInRange(data.usageCount, 0, 100000)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'passengerUid', 'passengerName',
+          'pickupAddress', 'dropoffAddress', 'vehicleId', 'vehicleName',
+          'distanceKm', 'durationMin', 'fareEur', 'bookingType',
+          'scheduledAt', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'passengerUid', 'passengerName', 'passengerPhone',
+          'passengerEmail', 'passengersCount', 'luggageCount', 'flightNumber',
+          'pickupAddress', 'dropoffAddress', 'vehicleId', 'vehicleName',
+          'assignedDriverId', 'assignedDriverName',
+          'distanceKm', 'durationMin', 'fareEur', 'tipEur', 'discountEur', 'promoCode',
+          'paymentMethod', 'selectedAddons', 'serviceType', 'bookingType', 'scheduledAt',
+          'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && isValidId(data.passengerUid)
+        && isValidString(data.passengerName, 2, 80)
+        && (!('passengerPhone' in data) || isValidString(data.passengerPhone, 0, 32))
+        && (!('passengerEmail' in data) || isValidString(data.passengerEmail, 0, 120))
+        && (!('passengersCount' in data) || isNumberInRange(data.passengersCount, 0, 9))
+        && (!('luggageCount' in data) || isNumberInRange(data.luggageCount, 0, 15))
+        && (!('flightNumber' in data) || isValidString(data.flightNumber, 0, 30))
+        && isValidString(data.pickupAddress, 3, 160)
+        && isValidString(data.dropoffAddress, 3, 160)
+        && isValidId(data.vehicleId)
+        && isValidString(data.vehicleName, 2, 60)
+        && (!('assignedDriverId' in data) || isValidString(data.assignedDriverId, 0, 128))
+        && (!('assignedDriverName' in data) || isValidString(data.assignedDriverName, 0, 80))
+        && isNumberInRange(data.distanceKm, 0, 1000)
+        && isNumberInRange(data.durationMin, 1, 1440)
+        && isNumberInRange(data.fareEur, 1, 10000)
+        && (!('tipEur' in data) || isNumberInRange(data.tipEur, 0, 1000))
+        && (!('discountEur' in data) || isNumberInRange(data.discountEur, 0, 5000))
+        && (!('promoCode' in data) || isValidString(data.promoCode, 0, 24))
+        && (!('paymentMethod' in data) || isValidString(data.paymentMethod, 0, 40))
+        && (!('selectedAddons' in data) || isValidBoundedStringList(data.selectedAddons, 8, 60))
+        && (!('serviceType' in data) || data.serviceType in ['vtc_passenger', 'courier_express', 'courier_collect'])
+        && data.bookingType in ['immediate', 'scheduled', 'airport', 'fixed_route', 'hourly']
+        && isValidString(data.scheduledAt, 0, 40)
+        && data.status in ['pending', 'accepted', 'en_route', 'completed', 'cancelled']
+        && isValidString(data.notes, 0, 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClient(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'name', 'segment', 'ridesCount', 'totalSpentEur',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'name', 'phone', 'email', 'segment', 'notes',
+          'ridesCount', 'totalSpentEur', 'lastRoute', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 2, 80)
+        && (!('phone' in data) || isValidString(data.phone, 0, 32))
+        && (!('email' in data) || isValidString(data.email, 0, 120))
+        && data.segment in ['vip', 'entreprise', 'regulier']
+        && (!('notes' in data) || isValidString(data.notes, 0, 240))
+        && isNumberInRange(data.ridesCount, 0, 100000)
+        && isNumberInRange(data.totalSpentEur, 0, 1000000)
+        && (!('lastRoute' in data) || isValidString(data.lastRoute, 0, 160))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDriver(data, storeId) {
+      return data.keys().hasAll([
+          'storeId', 'ownerId', 'name', 'status', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeId', 'ownerId', 'name', 'phone', 'email', 'vehicleId', 'vehicleName',
+          'licenseNumber', 'appCode', 'status', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.storeId)
+        && data.storeId == storeId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 2, 80)
+        && (!('phone' in data) || isValidString(data.phone, 0, 32))
+        && (!('email' in data) || isValidString(data.email, 0, 120))
+        && (!('vehicleId' in data) || isValidString(data.vehicleId, 0, 128))
+        && (!('vehicleName' in data) || isValidString(data.vehicleName, 0, 60))
+        && (!('licenseNumber' in data) || isValidString(data.licenseNumber, 0, 32))
+        && (!('appCode' in data) || isValidString(data.appCode, 0, 24))
+        && data.status in ['available', 'on_ride', 'offline']
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'vtcCardNumber', 'siren', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'companyName', 'vtcCardNumber', 'siren',
+          'evtcNumber', 'vatNumber', 'billingEmail', 'headquartersAddress',
+          'iban', 'bic', 'bankAccountHolder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidString(data.email, 0, 120)
+        && (!('companyName' in data) || isValidString(data.companyName, 0, 80))
+        && isValidString(data.vtcCardNumber, 0, 32)
+        && isValidString(data.siren, 0, 24)
+        && (!('evtcNumber' in data) || isValidString(data.evtcNumber, 0, 32))
+        && (!('vatNumber' in data) || isValidString(data.vatNumber, 0, 32))
+        && (!('billingEmail' in data) || isValidString(data.billingEmail, 0, 120))
+        && (!('headquartersAddress' in data) || isValidString(data.headquartersAddress, 0, 160))
+        && (!('iban' in data) || isValidString(data.iban, 0, 44))
+        && (!('bic' in data) || isValidString(data.bic, 0, 16))
+        && (!('bankAccountHolder' in data) || isValidString(data.bankAccountHolder, 0, 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClientProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'phone', 'favoriteAddress',
+          'preferredPayment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'favoriteAddress',
+          'preferredPayment', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidString(data.fullName, 2, 80)
+        && isValidString(data.email, 0, 120)
+        && isValidString(data.phone, 0, 32)
+        && isValidString(data.favoriteAddress, 0, 160)
+        && isValidString(data.preferredPayment, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSlug(data, slugId) {
+      return data.keys().hasAll(['slug', 'storeId', 'ownerId', 'isPublished', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'storeId', 'ownerId', 'isPublished', 'createdAt', 'updatedAt'])
+        && isValidString(data.slug, 3, 48)
+        && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.slug == slugId
+        && isValidId(data.storeId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.storeId == request.auth.uid
+        && data.isPublished is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Relational Store Helpers ---
+    function storeExists(storeId) {
+      return exists(/databases/$(database)/documents/stores/$(storeId));
+    }
+
+    function getStoreData(storeId) {
+      return get(/databases/$(database)/documents/stores/$(storeId)).data;
+    }
+
+    function isStoreOwner(storeId) {
+      return isSignedIn() && storeExists(storeId) && getStoreData(storeId).ownerId == request.auth.uid;
+    }
+
+    function isStorePublished(storeId) {
+      return storeExists(storeId) && getStoreData(storeId).isPublished == true;
+    }
+
+    // --- Collections ---
+    match /slugs/{slugId} {
+      allow get: if isValidString(slugId, 3, 48)
+        && slugId.matches('^[a-z0-9\\-]+$')
+        && resource != null
+        && (existing().isPublished == true || isOwner(existing().ownerId));
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidString(slugId, 3, 48)
+        && slugId.matches('^[a-z0-9\\-]+$')
+        && isValidStoreSlug(incoming(), slugId)
+        && isStoreOwner(incoming().storeId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidString(slugId, 3, 48)
+        && slugId.matches('^[a-z0-9\\-]+$')
+        && isValidStoreSlug(incoming(), slugId)
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().storeId == existing().storeId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPublished', 'updatedAt']);
+
+      allow delete: if isVerified()
+        && isValidString(slugId, 3, 48)
+        && isOwner(existing().ownerId);
+    }
+
+    match /stores/{storeId} {
+      allow get: if isValidId(storeId) && (
+        isOwner(storeId) || (resource != null && (existing().isPublished == true || isOwner(existing().ownerId)))
+      );
+      allow list: if (isSignedIn() && resource.data.ownerId == request.auth.uid)
+        || resource.data.isPublished == true;
+
+      allow create: if isVerified()
+        && isValidId(storeId)
+        && storeId == request.auth.uid
+        && isValidStore(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(storeId)
+        && isValidStore(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle Online or Published Status
+          incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'isPublished', 'updatedAt'])
+          ||
+          // Action: Upgrade SaaS Plan or Domain
+          incoming().diff(existing()).affectedKeys().hasOnly(['saasPlan', 'customDomain', 'updatedAt'])
+          ||
+          // Action: Update Full Storefront Branding, Pricing & Rules
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'slug', 'brandName', 'companyName', 'brandEmblem', 'brandLogoDataUrl',
+            'announcementBanner', 'heroTitle', 'tagline', 'pauseMessage', 'city',
+            'driverDisplayName', 'phone', 'whatsapp', 'contactEmail', 'languages',
+            'operatingMode', 'appLocale', 'visualStyle', 'appearanceMode',
+            'backdropPreset', 'landingLayout', 'coverMode', 'customCoverDataUrl',
+            'carouselSlides', 'highlights', 'accentColor', 'glassTheme',
+            'baseFare', 'pricePerKm', 'pricePerMin', 'minFare',
+            'airportFixedOrly', 'airportFixedCdg', 'hourlyRateEur',
+            'minHourlyHours', 'nightSurchargePct', 'weekendSurchargePct', 'vatRatePct',
+            'freeWaitMinutes', 'airportWaitMinutes', 'cancellationPolicy',
+            'serviceVtcPassengers', 'serviceCourierExpress', 'serviceCourierCollect',
+            'allowImmediate', 'allowScheduled', 'allowHourly', 'allowClientCancel',
+            'showDriverCallOnTracking', 'requirePassengerPhone', 'enablePassengerNotes',
+            'allowClientTips', 'tipPresets', 'showReviewsBanner', 'showAppCarousel',
+            'showAirportDeals', 'showFleetRanges', 'showContactButtons', 'showDriverCard',
+            'paymentMethods', 'saasPlan', 'customDomain',
+            'isOnline', 'isPublished', 'heroImageKey', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified() && isValidId(storeId) && isOwner(existing().ownerId);
+
+      // Subcollection: Vehicles
+      match /vehicles/{vehicleId} {
+        allow get: if isValidId(storeId) && isValidId(vehicleId) && (
+          isStoreOwner(storeId) || isStorePublished(storeId)
+        );
+        allow list: if isStoreOwner(storeId) || isStorePublished(storeId);
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(vehicleId)
+          && isValidVehicle(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreOwner(storeId);
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(vehicleId)
+          && isValidVehicle(incoming(), storeId)
+          && isStoreOwner(storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'isFeatured', 'etaMinutes', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'description', 'seats', 'luggage', 'multiplier',
+              'hourlyRateEur', 'etaMinutes', 'platePreview', 'imageKey', 'features',
+              'isFeatured', 'isActive', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(vehicleId)
+          && isStoreOwner(storeId);
+      }
+
+      // Subcollection: Custom Fixed Offers & Packages
+      match /offers/{offerId} {
+        allow get: if isValidId(storeId) && isValidId(offerId) && (
+          isStoreOwner(storeId) || isStorePublished(storeId)
+        );
+        allow list: if isStoreOwner(storeId) || isStorePublished(storeId);
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(offerId)
+          && isValidOffer(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreOwner(storeId);
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(offerId)
+          && isValidOffer(incoming(), storeId)
+          && isStoreOwner(storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'routeLabel', 'subtitle', 'priceEur', 'badgeText',
+              'vehicleId', 'bookingType', 'durationHours', 'imageKey', 'isActive', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(offerId)
+          && isStoreOwner(storeId);
+      }
+
+      // Subcollection: Passenger Add-ons / Extras
+      match /addons/{addonId} {
+        allow get: if isValidId(storeId) && isValidId(addonId) && (
+          isStoreOwner(storeId) || isStorePublished(storeId)
+        );
+        allow list: if isStoreOwner(storeId) || isStorePublished(storeId);
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(addonId)
+          && isValidAddon(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreOwner(storeId);
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(addonId)
+          && isValidAddon(incoming(), storeId)
+          && isStoreOwner(storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'priceEur', 'isActive', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(addonId)
+          && isStoreOwner(storeId);
+      }
+
+      // Subcollection: Promo Codes
+      match /promos/{promoId} {
+        allow get: if isValidId(storeId) && isValidId(promoId) && (
+          isStoreOwner(storeId) || isStorePublished(storeId)
+        );
+        allow list: if isStoreOwner(storeId) || isStorePublished(storeId);
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(promoId)
+          && isValidPromo(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreOwner(storeId);
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(promoId)
+          && isValidPromo(incoming(), storeId)
+          && isStoreOwner(storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'usageCount', 'updatedAt'])
+            ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'code', 'discountType', 'discountValue', 'minFareEur', 'usageCount', 'isActive', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(promoId)
+          && isStoreOwner(storeId);
+      }
+
+      // Subcollection: Bookings (PII isolated to store owner & passenger)
+      match /bookings/{bookingId} {
+        allow get: if isValidId(storeId) && isValidId(bookingId) && isSignedIn() && (
+          isStoreOwner(storeId) || (resource != null && existing().passengerUid == request.auth.uid)
+        );
+        allow list: if isSignedIn() && (
+          isStoreOwner(storeId) || resource.data.passengerUid == request.auth.uid
+        );
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(bookingId)
+          && isValidBooking(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().status == 'pending'
+          && storeExists(storeId)
+          && exists(/databases/$(database)/documents/stores/$(storeId)/vehicles/$(incoming().vehicleId))
+          && incoming().ownerId == getStoreData(storeId).ownerId
+          && (
+            isStoreOwner(storeId)
+            || (isStorePublished(storeId) && incoming().passengerUid == request.auth.uid)
+          );
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(bookingId)
+          && isValidBooking(incoming(), storeId)
+          && existing().status in ['pending', 'accepted', 'en_route']
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().passengerUid == existing().passengerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isStoreOwner(storeId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'vehicleId', 'vehicleName', 'assignedDriverId', 'assignedDriverName', 'fareEur', 'updatedAt']))
+            ||
+            (isOwner(existing().passengerUid) && incoming().status == 'cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(bookingId)
+          && isStoreOwner(storeId);
+      }
+
+      // Subcollection: CRM Clients (Strictly isolated to store owner)
+      match /clients/{clientId} {
+        allow get: if isValidId(storeId) && isValidId(clientId) && isStoreOwner(storeId);
+        allow list: if isStoreOwner(storeId);
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(clientId)
+          && isValidClient(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreOwner(storeId);
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(clientId)
+          && isValidClient(incoming(), storeId)
+          && isStoreOwner(storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'segment', 'notes',
+            'ridesCount', 'totalSpentEur', 'lastRoute', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(clientId)
+          && isStoreOwner(storeId);
+      }
+
+      // Subcollection: Fleet Drivers (Strictly isolated to store owner)
+      match /drivers/{driverId} {
+        allow get: if isValidId(storeId) && isValidId(driverId) && isStoreOwner(storeId);
+        allow list: if isStoreOwner(storeId);
+
+        allow create: if isVerified()
+          && isValidId(storeId)
+          && isValidId(driverId)
+          && isValidDriver(incoming(), storeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isStoreOwner(storeId);
+
+        allow update: if isVerified()
+          && isValidId(storeId)
+          && isValidId(driverId)
+          && isValidDriver(incoming(), storeId)
+          && isStoreOwner(storeId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().storeId == existing().storeId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'vehicleId', 'vehicleName',
+            'licenseNumber', 'appCode', 'status', 'isActive', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified()
+          && isValidId(storeId)
+          && isValidId(driverId)
+          && isStoreOwner(storeId);
+      }
+    }
+
+    // Isolated PII for driver regulatory credentials & IBAN
+    match /users/{userId}/private/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'info'
+        && isOwner(userId)
+        && isValidPrivateInfo(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'info'
+        && isOwner(userId)
+        && isValidPrivateInfo(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'companyName', 'vtcCardNumber', 'siren',
+          'evtcNumber', 'vatNumber', 'billingEmail', 'headquartersAddress',
+          'iban', 'bic', 'bankAccountHolder', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+    }
+
+    // Isolated PII for passenger client accounts
+    match /users/{userId}/clientProfile/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && isOwner(userId)
+        && isValidClientProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'profile'
+        && isOwner(userId)
+        && isValidClientProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'phone', 'favoriteAddress', 'preferredPayment', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+    }
+  }
+}

@@ -1,0 +1,711 @@
+{
+  "entities": {
+    "VtcStore": {
+      "title": "VtcStore",
+      "description": "Configuration publique, branding, règles tarifaires et canaux de la boutique VTC.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "brandEmblem": {
+          "type": "string",
+          "enum": ["monogram", "berline", "crown", "shield", "compass", "diamond"]
+        },
+        "brandLogoDataUrl": {
+          "type": "string",
+          "maxLength": 70000
+        },
+        "announcementBanner": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "heroTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "pauseMessage": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "driverDisplayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "languages": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "operatingMode": {
+          "type": "string",
+          "enum": ["solo", "fleet"]
+        },
+        "appLocale": {
+          "type": "string",
+          "enum": ["fr", "en", "ar"]
+        },
+        "visualStyle": {
+          "type": "string",
+          "enum": ["ios", "glass", "neumorph"]
+        },
+        "appearanceMode": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "backdropPreset": {
+          "type": "string",
+          "enum": ["paris_nuit", "salon_berline", "terminal_vip", "cote_azur", "none"]
+        },
+        "landingLayout": {
+          "type": "string",
+          "enum": ["app_store", "chauffeur_showcase"]
+        },
+        "coverMode": {
+          "type": "string",
+          "enum": ["none", "fleet", "custom"]
+        },
+        "customCoverDataUrl": {
+          "type": "string",
+          "maxLength": 70000
+        },
+        "carouselSlides": {
+          "type": "array",
+          "description": "Visuels 9:16 du carrousel app client (max 6)"
+        },
+        "highlights": {
+          "type": "array",
+          "description": "Points forts affichés sur la vitrine (max 4)"
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "glassTheme": {
+          "type": "string",
+          "enum": ["obsidian", "frost", "emerald"]
+        },
+        "baseFare": { "type": "number" },
+        "pricePerKm": { "type": "number" },
+        "pricePerMin": { "type": "number" },
+        "minFare": { "type": "number" },
+        "airportFixedOrly": { "type": "number" },
+        "airportFixedCdg": { "type": "number" },
+        "hourlyRateEur": { "type": "number" },
+        "minHourlyHours": { "type": "number" },
+        "nightSurchargePct": { "type": "number" },
+        "weekendSurchargePct": { "type": "number" },
+        "vatRatePct": { "type": "number" },
+        "freeWaitMinutes": { "type": "number" },
+        "airportWaitMinutes": { "type": "number" },
+        "cancellationPolicy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "serviceVtcPassengers": { "type": "boolean" },
+        "serviceCourierExpress": { "type": "boolean" },
+        "serviceCourierCollect": { "type": "boolean" },
+        "allowImmediate": { "type": "boolean" },
+        "allowScheduled": { "type": "boolean" },
+        "allowHourly": { "type": "boolean" },
+        "allowClientCancel": { "type": "boolean" },
+        "showDriverCallOnTracking": { "type": "boolean" },
+        "requirePassengerPhone": { "type": "boolean" },
+        "enablePassengerNotes": { "type": "boolean" },
+        "allowClientTips": { "type": "boolean" },
+        "tipPresets": {
+          "type": "array",
+          "description": "Montants de pourboire rapides (3 valeurs EUR)"
+        },
+        "showReviewsBanner": { "type": "boolean" },
+        "showAppCarousel": { "type": "boolean" },
+        "showAirportDeals": { "type": "boolean" },
+        "showFleetRanges": { "type": "boolean" },
+        "showContactButtons": { "type": "boolean" },
+        "showDriverCard": { "type": "boolean" },
+        "paymentMethods": {
+          "type": "array",
+          "description": "Modes de paiement acceptés (max 6)"
+        },
+        "saasPlan": {
+          "type": "string",
+          "enum": ["starter", "pro", "fleet"]
+        },
+        "customDomain": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isOnline": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "heroImageKey": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "slug",
+        "brandName",
+        "tagline",
+        "city",
+        "driverDisplayName",
+        "accentColor",
+        "glassTheme",
+        "baseFare",
+        "pricePerKm",
+        "pricePerMin",
+        "minFare",
+        "airportFixedOrly",
+        "airportFixedCdg",
+        "isOnline",
+        "isPublished",
+        "heroImageKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcVehicle": {
+      "title": "VtcVehicle",
+      "description": "Véhicule, tarifs et équipements proposés dans la boutique du chauffeur.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Berline", "Van VIP", "Green EV", "Première"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "seats": { "type": "number" },
+        "luggage": { "type": "number" },
+        "multiplier": { "type": "number" },
+        "hourlyRateEur": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "platePreview": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "imageKey": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "features": {
+          "type": "array",
+          "description": "Équipements à bord (max 6)"
+        },
+        "isFeatured": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "name",
+        "category",
+        "seats",
+        "luggage",
+        "multiplier",
+        "etaMinutes",
+        "platePreview",
+        "imageKey",
+        "features",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcOffer": {
+      "title": "VtcOffer",
+      "description": "Forfait fixe, transfert aéroport ou mise à disposition sur-mesure.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "routeLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "subtitle": { "type": "string", "maxLength": 120 },
+        "priceEur": { "type": "number" },
+        "badgeText": { "type": "string", "maxLength": 24 },
+        "vehicleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingType": {
+          "type": "string",
+          "enum": ["airport", "fixed_route", "hourly"]
+        },
+        "durationHours": { "type": "number" },
+        "imageKey": { "type": "string", "maxLength": 120 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "title",
+        "routeLabel",
+        "subtitle",
+        "priceEur",
+        "badgeText",
+        "vehicleId",
+        "bookingType",
+        "durationHours",
+        "imageKey",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcAddon": {
+      "title": "VtcAddon",
+      "description": "Option ou service additionnel sélectionnable par le passager.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "description": { "type": "string", "maxLength": 100 },
+        "priceEur": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "name",
+        "description",
+        "priceEur",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcPromo": {
+      "title": "VtcPromo",
+      "description": "Code promotionnel applicable sur la boutique client.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["percent", "fixed"]
+        },
+        "discountValue": { "type": "number" },
+        "minFareEur": { "type": "number" },
+        "usageCount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "code",
+        "discountType",
+        "discountValue",
+        "minFareEur",
+        "usageCount",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcBooking": {
+      "title": "VtcBooking",
+      "description": "Réservation de course passager associée à une boutique VTC.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passengerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passengerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "passengerPhone": { "type": "string", "maxLength": 32 },
+        "passengerEmail": { "type": "string", "maxLength": 120 },
+        "passengersCount": { "type": "number" },
+        "luggageCount": { "type": "number" },
+        "flightNumber": { "type": "string", "maxLength": 30 },
+        "pickupAddress": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "dropoffAddress": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "vehicleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "vehicleName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "assignedDriverId": { "type": "string", "maxLength": 128 },
+        "assignedDriverName": { "type": "string", "maxLength": 80 },
+        "distanceKm": { "type": "number" },
+        "durationMin": { "type": "number" },
+        "fareEur": { "type": "number" },
+        "tipEur": { "type": "number" },
+        "discountEur": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 24 },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "selectedAddons": {
+          "type": "array",
+          "description": "Options choisies (max 8)"
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["vtc_passenger", "courier_express", "courier_collect"]
+        },
+        "bookingType": {
+          "type": "string",
+          "enum": ["immediate", "scheduled", "airport", "fixed_route", "hourly"]
+        },
+        "scheduledAt": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "en_route", "completed", "cancelled"]
+        },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "passengerUid",
+        "passengerName",
+        "pickupAddress",
+        "dropoffAddress",
+        "vehicleId",
+        "vehicleName",
+        "distanceKm",
+        "durationMin",
+        "fareEur",
+        "bookingType",
+        "scheduledAt",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcClient": {
+      "title": "VtcClient",
+      "description": "Client CRM direct enregistré par le chauffeur VTC.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 120 },
+        "segment": {
+          "type": "string",
+          "enum": ["vip", "entreprise", "regulier"]
+        },
+        "notes": { "type": "string", "maxLength": 240 },
+        "ridesCount": { "type": "number" },
+        "totalSpentEur": { "type": "number" },
+        "lastRoute": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "name",
+        "segment",
+        "ridesCount",
+        "totalSpentEur",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VtcDriver": {
+      "title": "VtcDriver",
+      "description": "Chauffeur rattaché à une flotte multi-chauffeurs et son app dédiée générée.",
+      "type": "object",
+      "properties": {
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 120 },
+        "vehicleId": { "type": "string", "maxLength": 128 },
+        "vehicleName": { "type": "string", "maxLength": 60 },
+        "licenseNumber": { "type": "string", "maxLength": 32 },
+        "appCode": { "type": "string", "maxLength": 24 },
+        "status": {
+          "type": "string",
+          "enum": ["available", "on_ride", "offline"]
+        },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeId",
+        "ownerId",
+        "name",
+        "status",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DriverPrivateInfo": {
+      "title": "DriverPrivateInfo",
+      "description": "Données personnelles, mentions légales et IBAN isolées du chauffeur VTC.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": { "type": "string", "maxLength": 120 },
+        "companyName": { "type": "string", "maxLength": 80 },
+        "vtcCardNumber": { "type": "string", "maxLength": 32 },
+        "siren": { "type": "string", "maxLength": 24 },
+        "evtcNumber": { "type": "string", "maxLength": 32 },
+        "vatNumber": { "type": "string", "maxLength": 32 },
+        "billingEmail": { "type": "string", "maxLength": 120 },
+        "headquartersAddress": { "type": "string", "maxLength": 160 },
+        "iban": { "type": "string", "maxLength": 44 },
+        "bic": { "type": "string", "maxLength": 16 },
+        "bankAccountHolder": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "vtcCardNumber",
+        "siren",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClientProfile": {
+      "title": "ClientProfile",
+      "description": "Profil passager isolé du client (nom, téléphone, adresse favorite, paiement préféré).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "favoriteAddress": { "type": "string", "maxLength": 160 },
+        "preferredPayment": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "phone",
+        "favoriteAddress",
+        "preferredPayment",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSlug": {
+      "title": "StoreSlug",
+      "description": "Index public léger associant un slug URL /c/:slug à sa boutique VTC.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "storeId",
+        "ownerId",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/VtcStore" },
+      "description": "Vitrine publique, branding et règles tarifaires de chaque chauffeur VTC."
+    },
+    "/slugs/{slug}": {
+      "schema": { "$ref": "#/entities/StoreSlug" },
+      "description": "Routage direct /c/:slug vers storeId sans fuite PII."
+    },
+    "/stores/{storeId}/vehicles/{vehicleId}": {
+      "schema": { "$ref": "#/entities/VtcVehicle" },
+      "description": "Catalogue des véhicules rattachés à une boutique VTC."
+    },
+    "/stores/{storeId}/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/VtcOffer" },
+      "description": "Forfaits fixes et expériences sur-mesure proposés sur la vitrine."
+    },
+    "/stores/{storeId}/addons/{addonId}": {
+      "schema": { "$ref": "#/entities/VtcAddon" },
+      "description": "Options et suppléments à bord configurés par le propriétaire."
+    },
+    "/stores/{storeId}/promos/{promoId}": {
+      "schema": { "$ref": "#/entities/VtcPromo" },
+      "description": "Codes promotionnels de la boutique VTC."
+    },
+    "/stores/{storeId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/VtcClient" },
+      "description": "Base clients CRM isolée par propriétaire de boutique VTC."
+    },
+    "/stores/{storeId}/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/VtcDriver" },
+      "description": "Chauffeurs d'une flotte VTC et paramètres de leur app chauffeur dédiée."
+    },
+    "/stores/{storeId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/VtcBooking" },
+      "description": "Réservations de courses et coursier associées à une boutique VTC."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/DriverPrivateInfo" },
+      "description": "Informations PII, mentions légales, IBAN et carte professionnelle VTC isolées par propriétaire."
+    },
+    "/users/{userId}/clientProfile/{docId}": {
+      "schema": { "$ref": "#/entities/ClientProfile" },
+      "description": "Profil passager PII isolé par compte client."
+    }
+  }
+}
